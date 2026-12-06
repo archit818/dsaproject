@@ -1,0 +1,366 @@
+{% extends "base.html" %}
+
+{% block title %}{{ trader.name }} — Performance Analytics & ROI Simulation{% endblock %}
+
+{% block content %}
+<!-- Back button -->
+<div style="margin-bottom: 1.5rem;">
+  <a href="{{ url_for('index') }}" style="color: var(--text-muted); text-decoration: none; font-size: 0.9rem; font-weight: 600;">
+    ← Back to All Traders
+  </a>
+</div>
+
+<!-- Profile Hero Banner -->
+<section class="profile-hero">
+  <div class="profile-main-info">
+    <div class="profile-avatar" style="background-color: {{ trader.avatar_color }};">
+      {{ trader.name[:2]|upper }}
+    </div>
+    <div class="profile-title-block">
+      <h1>{{ trader.name }}</h1>
+      <div class="profile-badges">
+        <span class="channel-pill">{{ trader.channel }}</span>
+        <span class="badge-tag">{{ trader.category }}</span>
+        <span class="badge-tag">🗓️ {{ stats.start_date }} → {{ stats.end_date }}</span>
+      </div>
+      <p class="profile-bio">{{ trader.bio }}</p>
+    </div>
+  </div>
+
+  <div class="profile-hero-stats" style="display: flex; gap: 1.5rem; align-items: center;">
+    <div style="background: rgba(0, 0, 0, 0.4); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem 1.5rem; text-align: right;">
+      <div style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; font-weight: 700;">Overall Compounded Return</div>
+      <div style="font-size: 2.2rem; font-weight: 900; color: var(--color-win); line-height: 1.1;">+{{ stats.total_return_pct }}%</div>
+      <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">{{ stats.win_rate }}% Win Rate ({{ stats.win_trades }}W / {{ stats.loss_trades }}L)</div>
+    </div>
+  </div>
+</section>
+
+<!-- Performance Scorecard -->
+<div class="section-title-wrap">
+  <h2 class="section-title">Performance Scorecard</h2>
+  <span style="color: var(--text-dim); font-size: 0.85rem;">Calibrated via DhanHQ 1-minute historical data</span>
+</div>
+
+<div class="scorecard-grid">
+  <!-- Overall Trades -->
+  <div class="metric-card">
+    <span class="metric-card-label">Total Trades</span>
+    <span class="metric-card-val">{{ stats.total_trades }}</span>
+    <span class="metric-subtext">Over {{ stats.unique_days }} trading sessions</span>
+  </div>
+
+  <!-- Win Rate -->
+  <div class="metric-card">
+    <span class="metric-card-label">Win Rate %</span>
+    <span class="metric-card-val win">{{ stats.win_rate }}%</span>
+    <span class="metric-subtext">{{ stats.win_trades }} Wins / {{ stats.loss_trades }} Losses (at SL)</span>
+  </div>
+
+  <!-- Total Return -->
+  <div class="metric-card">
+    <span class="metric-card-label">Total Return</span>
+    <span class="metric-card-val {% if stats.total_return_pct >= 0 %}win{% else %}loss{% endif %}">
+      +{{ stats.total_return_pct }}%
+    </span>
+    <span class="metric-subtext">Compounded over backtest period</span>
+  </div>
+
+  <!-- Avg Monthly Return -->
+  <div class="metric-card">
+    <span class="metric-card-label">Avg Monthly Return</span>
+    <span class="metric-card-val win">{{ stats.avg_monthly_return }}%</span>
+    <span class="metric-subtext">Average across active months</span>
+  </div>
+
+  <!-- Best Month -->
+  <div class="metric-card">
+    <span class="metric-card-label">Best Month Return</span>
+    <span class="metric-card-val win">+{{ stats.best_month.return_pct }}%</span>
+    <span class="metric-subtext">Peak month: {{ stats.best_month.month }}</span>
+  </div>
+
+  <!-- Trades Per Day -->
+  <div class="metric-card">
+    <span class="metric-card-label">Trades / Day</span>
+    <span class="metric-card-val">{{ stats.trades_per_day }}</span>
+    <span class="metric-subtext">Execution velocity</span>
+  </div>
+
+  <!-- Trade Density Per Month -->
+  <div class="metric-card">
+    <span class="metric-card-label">Trade Density</span>
+    <span class="metric-card-val">{{ stats.best_month.density_pct }}% max</span>
+    <span class="metric-subtext">Monthly trade concentration</span>
+  </div>
+
+  <!-- Profit Factor -->
+  <div class="metric-card">
+    <span class="metric-card-label">Profit Factor</span>
+    <span class="metric-card-val">{{ stats.profit_factor }}</span>
+    <span class="metric-subtext">Gross gains / Gross losses</span>
+  </div>
+
+  <!-- Max Drawdown -->
+  <div class="metric-card">
+    <span class="metric-card-label">Max Drawdown</span>
+    <span class="metric-card-val loss">{{ stats.max_drawdown_pct }}%</span>
+    <span class="metric-subtext">Peak-to-trough capital dip</span>
+  </div>
+
+  <!-- Avg Holding Duration -->
+  <div class="metric-card">
+    <span class="metric-card-label">Avg Duration</span>
+    <span class="metric-card-val">{{ stats.avg_duration_minutes }} min</span>
+    <span class="metric-subtext">Average time in position</span>
+  </div>
+</div>
+
+<!-- ================= Rug Plots Section ================= -->
+<div class="section-title-wrap">
+  <h2 class="section-title">Interactive Trade Rug Plots</h2>
+  <span style="color: var(--text-dim); font-size: 0.85rem;">Hover over individual trade ticks and monthly bars for details</span>
+</div>
+
+<!-- Rug Plot 1: Monthly Trade Density & Timeline Rug Plot -->
+<div class="chart-box">
+  <div class="chart-header">
+    <div>
+      <h3 style="font-size: 1.15rem; font-weight: 700;">Rug Plot 1: Trade Density & Monthly Activity</h3>
+      <p class="chart-desc">Upper chart shows monthly trade volume; lower rug ticks mark the exact execution instance of every trade.</p>
+    </div>
+    <span class="badge-tag">Total: {{ stats.total_trades }} Trades</span>
+  </div>
+
+  <!-- Monthly bar chart -->
+  <div style="height: 140px; width: 100%;">
+    <canvas id="monthlyDensityChart"></canvas>
+  </div>
+
+  <!-- Timeline rug ticks canvas -->
+  <div style="margin-top: 1rem;">
+    <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-dim); margin-bottom: 4px;">
+      <span>Start: {{ stats.start_date }}</span>
+      <span>Execution Timeline Rug</span>
+      <span>End: {{ stats.end_date }}</span>
+    </div>
+    <div class="rug-timeline-container" id="rug1Container">
+      <canvas id="rugPlot1Canvas" class="rug-plot-canvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Rug Plot 2: Profit & Loss (P&L) Distribution Rug Plot -->
+<div class="chart-box">
+  <div class="chart-header">
+    <div>
+      <h3 style="font-size: 1.15rem; font-weight: 700;">Rug Plot 2: Profit & Loss (P&L) Distribution Spectrum</h3>
+      <p class="chart-desc">Green ticks represent winning trades; red ticks mark stop-loss exits. Ticks height reflects relative % P&L gain/loss.</p>
+    </div>
+    <div style="display: flex; gap: 0.6rem; font-size: 0.8rem; font-weight: 700;">
+      <span style="color: var(--color-win);">● {{ stats.win_trades }} Wins</span>
+      <span style="color: var(--color-loss);">● {{ stats.loss_trades }} Stop-Losses</span>
+    </div>
+  </div>
+
+  <div class="rug-timeline-container" style="height: 130px;" id="rug2Container">
+    <canvas id="rugPlot2Canvas" class="rug-plot-canvas"></canvas>
+  </div>
+</div>
+
+<!-- ================= Risk DNA & Heatmap ================= -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+  
+  <!-- Underwater Drawdown Chart -->
+  <div class="chart-box" style="margin-bottom: 0;">
+    <div class="chart-header">
+      <div>
+        <h3 style="font-size: 1.15rem; font-weight: 700;">Trader Risk DNA: Underwater Drawdown</h3>
+        <p class="chart-desc">Shows drawdowns below previous equity peaks and recovery periods.</p>
+      </div>
+      <span class="badge-tag" style="color: var(--color-loss);">Max: -{{ stats.max_drawdown_pct }}%</span>
+    </div>
+    <div style="height: 220px; width: 100%;">
+      <canvas id="underwaterChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Best Trading Hours Heatmap -->
+  <div class="chart-box" style="margin-bottom: 0;">
+    <div class="chart-header">
+      <div>
+        <h3 style="font-size: 1.15rem; font-weight: 700;">Best Trading Hours Heatmap</h3>
+        <p class="chart-desc">Intraday trade density and win rate by day of week and hour.</p>
+      </div>
+      <span class="badge-tag">9:00 AM – 3:30 PM</span>
+    </div>
+    <div class="heatmap-container" id="heatmapContainer">
+      <!-- Heatmap table dynamically injected by trader.js -->
+    </div>
+  </div>
+</div>
+
+<!-- ================= Personalized ROI & Capital Simulator ================= -->
+<section class="simulator-box" id="roiSimulator">
+  <div class="chart-header">
+    <div>
+      <h2 style="font-size: 1.5rem; font-weight: 800; color: var(--imdb-gold);">Personalized ROI & Capital Simulator</h2>
+      <p style="color: var(--text-muted); font-size: 0.95rem; margin-top: 0.3rem;">
+        Test how much your money would have grown if you invested with <strong>{{ trader.name }}</strong> between any two dates.
+      </p>
+    </div>
+    <span class="channel-pill" style="border-color: var(--imdb-gold); color: var(--imdb-gold);">Live Backtest Engine</span>
+  </div>
+
+  <!-- Input Form -->
+  <div class="calc-inputs-row">
+    <!-- Start Date Picker -->
+    <div class="calc-input-group">
+      <label for="simStartDate">Start Date (From):</label>
+      <input type="date" 
+             id="simStartDate" 
+             class="calc-input" 
+             min="{{ stats.start_date }}" 
+             max="2026-01-01" 
+             value="{{ stats.start_date }}"
+             onclick="try{this.showPicker()}catch(e){}">
+      <span style="font-size: 0.72rem; color: var(--text-dim);">Min effective: {{ stats.start_date }} (Click to open calendar)</span>
+    </div>
+
+    <!-- End Date Picker -->
+    <div class="calc-input-group">
+      <label for="simEndDate">End Date (To):</label>
+      <input type="date" 
+             id="simEndDate" 
+             class="calc-input" 
+             min="{{ stats.start_date }}" 
+             max="2026-01-01" 
+             value="2026-01-01"
+             onclick="try{this.showPicker()}catch(e){}">
+      <span style="font-size: 0.72rem; color: var(--text-dim);">Max limit: 2026-01-01 (Click to open calendar)</span>
+    </div>
+
+    <!-- Custom Principal -->
+    <div class="calc-input-group">
+      <label for="simPrincipal">Custom Principal (INR):</label>
+      <input type="number" 
+             id="simPrincipal" 
+             class="calc-input" 
+             value="100000" 
+             step="10000" 
+             min="5000">
+      <div class="calc-quick-pills">
+        <span class="quick-pill" onclick="setPrincipal(50000)">₹50k</span>
+        <span class="quick-pill" onclick="setPrincipal(100000)">₹1L</span>
+        <span class="quick-pill" onclick="setPrincipal(250000)">₹2.5L</span>
+        <span class="quick-pill" onclick="setPrincipal(500000)">₹5L</span>
+      </div>
+    </div>
+
+    <!-- Action Button -->
+    <div>
+      <button type="button" id="btnRunSimulation" class="btn-calculate" style="width: 100%;">
+        <span>⚡</span> Calculate Return
+      </button>
+      <div class="calc-quick-pills" style="margin-top: 0.6rem; justify-content: center;">
+        <span class="quick-pill" onclick="setPresetRange('full')">Full Range</span>
+        <span class="quick-pill" onclick="setPresetRange('1y')">Last 1 Year</span>
+        <span class="quick-pill" onclick="setPresetRange('6m')">Last 6 Months</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simulation Results Summary Cards -->
+  <div class="sim-results-panel" id="simResultsPanel">
+    <div class="sim-metric">
+      <span class="sim-metric-label">Starting Capital</span>
+      <span class="sim-metric-val" id="resStartingCapital">₹100,000.00</span>
+    </div>
+    <div class="sim-metric">
+      <span class="sim-metric-label">Final Portfolio Value</span>
+      <span class="sim-metric-val profit" id="resFinalCapital">Loading...</span>
+    </div>
+    <div class="sim-metric">
+      <span class="sim-metric-label">Net Profit / Loss</span>
+      <span class="sim-metric-val profit" id="resNetProfit">Loading...</span>
+    </div>
+    <div class="sim-metric">
+      <span class="sim-metric-label">Personalized ROI %</span>
+      <span class="sim-metric-val profit" id="resReturnPct">Loading...</span>
+    </div>
+    <div class="sim-metric">
+      <span class="sim-metric-label">Trades in Period</span>
+      <span class="sim-metric-val" id="resTradesCount">0</span>
+    </div>
+    <div class="sim-metric">
+      <span class="sim-metric-label">Period Win Rate</span>
+      <span class="sim-metric-val" id="resWinRate">0.0%</span>
+    </div>
+  </div>
+
+  <!-- Dynamic Equity Curve Line Graph -->
+  <div>
+    <div style="display: flex; justify-content: space-between; margin-bottom: 0.6rem;">
+      <h3 style="font-size: 1.1rem; font-weight: 700;">Simulated Capital Growth Curve</h3>
+      <span style="font-size: 0.8rem; color: var(--text-muted);" id="simDateLabel">Timeline</span>
+    </div>
+    <div style="height: 320px; width: 100%; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem;">
+      <canvas id="simulationEquityChart"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ================= Trade History Log Table ================= -->
+<section class="chart-box">
+  <div class="chart-header">
+    <div>
+      <h2 style="font-size: 1.3rem; font-weight: 800;">Complete Trade Execution Log</h2>
+      <p class="chart-desc">Minute-by-minute backtested option entries and exits.</p>
+    </div>
+    <div style="position: relative; width: 220px;">
+      <input type="text" id="tradeSearchInput" class="search-input" placeholder="Search strike or date..." style="font-size: 0.85rem; padding: 0.4rem 0.8rem;">
+    </div>
+  </div>
+
+  <div class="data-table-container">
+    <table class="data-table" id="tradesTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Entry Date & Time</th>
+          <th>Exit Date & Time</th>
+          <th>Option Strike Traded</th>
+          <th>Entry Price</th>
+          <th>Exit Price</th>
+          <th>P&L %</th>
+          <th>Outcome</th>
+        </tr>
+      </thead>
+      <tbody id="tradesTableBody">
+        <tr>
+          <td colspan="8" style="text-align: center; color: var(--text-dim); padding: 2rem;">Loading trade records...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination-bar">
+    <span id="pageInfo">Showing page 1</span>
+    <div style="display: flex; gap: 0.5rem;">
+      <button class="page-btn" id="btnPrevPage" disabled>← Previous</button>
+      <button class="page-btn" id="btnNextPage">Next →</button>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Global config injected from server
+  window.TRADER_ID = "{{ trader.id }}";
+  window.START_DATE = "{{ stats.start_date }}";
+  window.END_DATE = "{{ stats.end_date }}";
+</script>
+<script src="{{ url_for('static', filename='js/trader.js') }}"></script>
+{% endblock %}
+

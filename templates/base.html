@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>{% block title %}QUANTFLIX — Options Trader Performance Intelligence{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <!-- Local high-performance Chart.js with CDN fallback -->
+  <script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+  <script>
+    if (typeof Chart === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"><\/script>');
+    }
+  </script>
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <nav class="navbar">
+    <a href="{{ url_for('index') }}" class="brand-link">
+      <span class="imdb-logo">QUANT</span>
+      <span class="brand-title">FLIX<span class="brand-subtitle">.DB</span></span>
+    </a>
+
+    <div class="nav-links">
+      <a href="{{ url_for('index') }}" class="nav-link">
+        <span>🎬</span> All Traders
+      </a>
+      <a href="{{ url_for('index') }}#leaderboard" class="nav-link">
+        <span>🏆</span> Hall of Fame
+      </a>
+      <a href="{{ url_for('compare_page') }}" class="nav-btn">
+        <span>⚔️</span> Compare Traders
+      </a>
+    </div>
+  </nav>
+
+  <!-- Main Body Content -->
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Floating Custom Tooltip Container for Rug Plots & Interactive Elements -->
+  <div id="rugTooltip" class="rug-floating-tooltip"></div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>QUANTFLIX — Reverse-Engineered Quantitative Options Backtester & Trader Intelligence Database</p>
+    <p style="margin-top: 0.3rem; opacity: 0.6;">Calibrated against DhanHQ 1-minute historical NIFTY options tick data (2021–2026).</p>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

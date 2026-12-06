@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}QUANTFLIX — The IMDB of Options Traders{% endblock %}
+
+{% block content %}
+<!-- Hero & Hall of Fame Awards -->
+<section class="hero-section" id="leaderboard">
+  <div class="hero-header">
+    <h1 class="hero-title">Trader Performance Database</h1>
+    <p class="hero-subtitle">Institutional grade analytics, real minute-by-minute option trade executions, and personalized capital simulation.</p>
+  </div>
+
+  <div class="awards-grid">
+    <!-- Top Return Award -->
+    {% if awards.top_return %}
+    <div class="award-card">
+      <div class="award-icon">🏆</div>
+      <div>
+        <div class="award-category">Highest Total Return</div>
+        <div class="award-trader">{{ awards.top_return.name }}</div>
+        <div class="award-value">+{{ awards.top_return.total_return_pct }}%</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Top Win Rate Award -->
+    {% if awards.top_winrate %}
+    <div class="award-card">
+      <div class="award-icon">🎯</div>
+      <div>
+        <div class="award-category">Sniper (Top Win Rate)</div>
+        <div class="award-trader">{{ awards.top_winrate.name }}</div>
+        <div class="award-value">{{ awards.top_winrate.win_rate }}% Wins</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Lowest Drawdown Award -->
+    {% if awards.lowest_drawdown %}
+    <div class="award-card">
+      <div class="award-icon">🛡️</div>
+      <div>
+        <div class="award-category">Iron Shield (Lowest Risk)</div>
+        <div class="award-trader">{{ awards.lowest_drawdown.name }}</div>
+        <div class="award-value" style="color: var(--accent-cyan);">{{ awards.lowest_drawdown.max_drawdown_pct }}% Max DD</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Most Active Award -->
+    {% if awards.most_active %}
+    <div class="award-card">
+      <div class="award-icon">⚡</div>
+      <div>
+        <div class="award-category">High Frequency Leader</div>
+        <div class="award-trader">{{ awards.most_active.name }}</div>
+        <div class="award-value" style="color: var(--accent-purple);">{{ awards.most_active.total_trades }} Trades</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Filter & Search Controls Bar -->
+<section class="controls-bar">
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" class="search-input" placeholder="Search traders by name, channel, or strategy...">
+  </div>
+
+  <div class="filter-group">
+    <span class="filter-label">Channel:</span>
+    <select id="channelFilter" class="select-custom">
+      <option value="ALL">All Platforms ({{ traders|length }})</option>
+      {% for ch in channels %}
+      <option value="{{ ch }}">{{ ch }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <span class="filter-label">Sort By:</span>
+    <select id="sortSelect" class="select-custom">
+      <option value="return">Total Return % (Highest First)</option>
+      <option value="winrate">Win Rate % (Highest First)</option>
+      <option value="trades">Total Trades (Most Active)</option>
+      <option value="drawdown">Max Drawdown (Lowest First)</option>
+      <option value="trades_per_day">Trades / Day (Highest First)</option>
+    </select>
+  </div>
+</section>
+
+<!-- Traders Card Grid -->
+<div class="section-title-wrap">
+  <h2 class="section-title">All Traders ({{ traders|length }})</h2>
+  <span id="resultsCount" style="color: var(--text-muted); font-size: 0.9rem;">Showing {{ traders|length }} profiles</span>
+</div>
+
+<div class="traders-grid" id="tradersGrid">
+  {% for t in traders %}
+  <div class="trader-card" 
+       data-name="{{ t.name|lower }}" 
+       data-channel="{{ t.channel }}" 
+       data-return="{{ t.total_return_pct }}" 
+       data-winrate="{{ t.win_rate }}" 
+       data-trades="{{ t.total_trades }}" 
+       data-drawdown="{{ t.max_drawdown_pct }}"
+       data-tpd="{{ t.trades_per_day }}">
+    
+    <div class="card-top-banner">
+      <span class="channel-pill">{{ t.channel }}</span>
+      <span class="badge-tag" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.3); color: var(--color-win); font-weight: 700;">
+        {{ t.win_rate }}% Win Rate
+      </span>
+    </div>
+
+    <div class="card-body">
+      <div class="card-identity">
+        <div class="avatar-circle" style="background-color: {{ t.avatar_color }};">
+          {{ t.name[:2]|upper }}
+        </div>
+        <div class="identity-text">
+          <div class="trader-name">{{ t.name }}</div>
+          <div class="trader-category">{{ t.category }}</div>
+        </div>
+      </div>
+
+      <div class="trader-bio">
+        {{ t.bio }}
+      </div>
+
+      <div class="metrics-mini-grid">
+        <div class="mini-metric-item">
+          <span class="mini-label">Total Return</span>
+          <span class="mini-val {% if t.total_return_pct >= 0 %}positive{% else %}negative{% endif %}">
+            +{{ t.total_return_pct }}%
+          </span>
+        </div>
+        <div class="mini-metric-item">
+          <span class="mini-label">Win Rate</span>
+          <span class="mini-val">{{ t.win_rate }}%</span>
+        </div>
+        <div class="mini-metric-item">
+          <span class="mini-label">Total Trades</span>
+          <span class="mini-val">{{ t.total_trades }}</span>
+        </div>
+        <div class="mini-metric-item">
+          <span class="mini-label">Trades / Day</span>
+          <span class="mini-val">{{ t.trades_per_day }}</span>
+        </div>
+      </div>
+
+      <div class="card-footer">
+        <a href="{{ url_for('trader_profile', trader_id=t.id) }}" class="btn-profile">
+          View Profile & Analytics →
+        </a>
+        <a href="{{ url_for('compare_page') }}?id={{ t.id }}" class="btn-compare-add" title="Compare this trader">
+          ⚔️ Compare
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/catalog.js') }}"></script>
+{% endblock %}
+

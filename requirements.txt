@@ -1,0 +1,8 @@
+# QUANTFLIX Frontend Dependencies
+# Web server framework
+Flask>=3.0.0
+
+# Data processing and quantitative analytics
+pandas>=2.0.0
+numpy>=1.24.0
+

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}QUANTFLIX — Head-to-Head Trader Comparison{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1.5rem;">
+  <a href="{{ url_for('index') }}" style="color: var(--text-muted); text-decoration: none; font-size: 0.9rem; font-weight: 600;">
+    ← Back to All Traders
+  </a>
+</div>
+
+<div class="hero-header">
+  <h1 class="hero-title">⚔️ Head-to-Head Trader Comparison</h1>
+  <p class="hero-subtitle">Select up to 3 traders to compare their real-time capital trajectories, win rates, and drawdowns on the exact same date window.</p>
+</div>
+
+<!-- Comparison Controls -->
+<section class="compare-selector-bar">
+  <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 0.5rem;">Select Traders to Compare (Max 3):</h3>
+  <div class="compare-trader-chips" id="traderChips">
+    {% for t in traders %}
+    <div class="trader-chip {% if t.id in selected_ids %}active{% endif %}" 
+         data-id="{{ t.id }}" 
+         data-start="{{ t.start_date }}"
+         data-color="{{ t.avatar_color }}"
+         onclick="toggleTraderChip(this)">
+      <span style="display:inline-block; width: 10px; height: 10px; border-radius: 50%; background: {{ t.avatar_color }};"></span>
+      <span>{{ t.name }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="calc-inputs-row" style="margin-top: 1.5rem; margin-bottom: 0;">
+    <div class="calc-input-group">
+      <label for="compStartDate">Common Start Date:</label>
+      <input type="date" id="compStartDate" class="calc-input" value="2024-01-01" min="2021-01-01" max="2026-01-01" onclick="try{this.showPicker()}catch(e){}">
+      <span style="font-size: 0.72rem; color: var(--text-dim);">Click to pick date</span>
+    </div>
+
+    <div class="calc-input-group">
+      <label for="compEndDate">Common End Date:</label>
+      <input type="date" id="compEndDate" class="calc-input" value="2026-01-01" min="2021-01-01" max="2026-01-01" onclick="try{this.showPicker()}catch(e){}">
+      <span style="font-size: 0.72rem; color: var(--text-dim);">Max limit: 2026-01-01</span>
+    </div>
+
+    <div class="calc-input-group">
+      <label for="compPrincipal">Starting Capital per Trader (INR):</label>
+      <input type="number" id="compPrincipal" class="calc-input" value="100000" step="10000" min="5000">
+    </div>
+
+    <div>
+      <button type="button" id="btnRunCompare" class="btn-calculate" style="width: 100%;">
+        <span>⚡</span> Compare Performance
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- Overlaid Multi-Line Chart -->
+<section class="chart-box">
+  <div class="chart-header">
+    <div>
+      <h2 style="font-size: 1.3rem; font-weight: 800;">Simulated Portfolio Curves Overlaid</h2>
+      <p class="chart-desc">Tracks compounded equity for each selected trader with identical starting capital.</p>
+    </div>
+    <span class="badge-tag" id="compareTimelineLabel">2024-01-01 → 2026-01-01</span>
+  </div>
+
+  <div style="height: 380px; width: 100%;">
+    <canvas id="multiTraderChart"></canvas>
+  </div>
+</section>
+
+<!-- Side-by-Side Comparison Metrics Table -->
+<section class="chart-box">
+  <div class="chart-header">
+    <div>
+      <h2 style="font-size: 1.3rem; font-weight: 800;">Side-by-Side Metric Breakdown</h2>
+      <p class="chart-desc">Direct head-to-head comparison in the selected date window.</p>
+    </div>
+  </div>
+
+  <div class="data-table-container">
+    <table class="data-table" id="compareMetricsTable">
+      <thead>
+        <tr id="compareTableHeader">
+          <th>Performance Metric</th>
+          <!-- Injected dynamically by compare.js -->
+        </tr>
+      </thead>
+      <tbody id="compareTableBody">
+        <!-- Injected dynamically by compare.js -->
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/compare.js') }}"></script>
+{% endblock %}
+
